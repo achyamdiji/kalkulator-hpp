@@ -1,0 +1,2386 @@
+<title>Kalkulator HPP Paket Makan Siang & Per Menu</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            emeraldbrand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            },
+            warmbg: '#F6F7F5',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: #d1fae5;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 22px;
+      width: 22px;
+      border-radius: 50%;
+      background: #065f46;
+      margin-top: -7px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Hilangkan spinner bawaan input number */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* Gaya khusus Print / PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-block {
+        display: block !important;
+      }
+      .print-full {
+        width: 100% !important;
+        max-width: 100% !important;
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 14px !important;
+        break-inside: avoid;
+      }
+      .sticky-panel {
+        position: static !important;
+      }
+      /* Pastikan semua menu terbuka saat dicetak */
+      .menu-body-collapsible {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-warmbg text-slate-800 font-sans antialiased selection:bg-emeraldbrand-800 selection:text-white pb-12 tabular-nums">
+
+  <!-- Toast Container (Pengganti alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Modal Konfirmasi (Pengganti confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Apakah Anda yakin?</p>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          Batal
+        </button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 shadow-xs transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Muat Paket Tersimpan -->
+  <div id="saved-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg font-bold text-emeraldbrand-900">Paket Makan Tersimpan</h3>
+          <p class="text-xs text-slate-500">Pilih paket untuk dimuat kembali ke kalkulator</p>
+        </div>
+        <button type="button" onclick="closeSavedModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="saved-list-container" class="mt-4 overflow-y-auto flex-1 space-y-2.5 pr-1">
+        <!-- Daftar paket dirender di sini -->
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeSavedModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pilihan Mode Impor Backup JSON (Gabungkan / Timpa) -->
+  <div id="import-json-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Pulihkan Data dari File Backup</h3>
+          <p id="import-json-summary" class="text-xs text-slate-500 mt-1">Pilih cara memuat data cadangan ke kalkulator</p>
+        </div>
+        <button type="button" onclick="closeImportJsonModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-2.5 text-xs sm:text-sm">
+        <button type="button" onclick="applyJsonBackup('merge')"
+          class="w-full text-left p-3.5 rounded-xl border-2 border-emeraldbrand-700/30 bg-emeraldbrand-50/50 hover:bg-emeraldbrand-50 hover:border-emeraldbrand-700 transition">
+          <p class="font-bold text-emeraldbrand-900">Gabungkan dengan Data Saat Ini (Merge)</p>
+          <p class="text-xs text-slate-600 mt-0.5">Menambahkan resep dari file backup ke daftar resep tersimpan tanpa menghapus resep yang sudah ada, lalu memuat paket aktif dari backup.</p>
+        </button>
+
+        <button type="button" onclick="applyJsonBackup('replace')"
+          class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-amber-500 bg-slate-50/70 hover:bg-amber-50/40 transition">
+          <p class="font-bold text-slate-900">Timpa Semua Data (Replace)</p>
+          <p class="text-xs text-slate-600 mt-0.5">Mengganti seluruh daftar resep tersimpan dan paket aktif saat ini dengan isi file backup.</p>
+        </button>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeImportJsonModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+          Batal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Impor CSV ke Google Sheets -->
+  <div id="sheets-guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-extrabold text-sm">GS</span>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">File CSV Siap Dibuka di Google Sheets</h3>
+            <p class="text-xs text-slate-500">Ikuti 3 langkah cepat berikut untuk mengunggah</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSheetsGuideModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <ol class="mt-4 space-y-3 text-xs sm:text-sm text-slate-700">
+        <li class="flex gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="w-6 h-6 rounded-full bg-emeraldbrand-800 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <div>
+            <p class="font-bold text-slate-900">Buka Google Sheets</p>
+            <p class="text-slate-600 mt-0.5">Buka <span class="font-semibold">sheets.google.com</span> atau aplikasi Google Sheets di HP/PC, lalu buat <span class="font-semibold">Spreadsheet kosong</span> baru.</p>
+          </div>
+        </li>
+        <li class="flex gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="w-6 h-6 rounded-full bg-emeraldbrand-800 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <div>
+            <p class="font-bold text-slate-900">Impor File CSV (.csv)</p>
+            <p class="text-slate-600 mt-0.5">Klik menu <span class="font-semibold">File &rarr; Import &rarr; Upload</span> (di HP: ketuk ikon <span class="font-semibold">&#8943; / Bagikan &amp; ekspor &rarr; Impor</span>), lalu pilih file <span class="font-semibold">.csv</span> yang baru diunduh.</p>
+          </div>
+        </li>
+        <li class="flex gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="w-6 h-6 rounded-full bg-emeraldbrand-800 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <div>
+            <p class="font-bold text-slate-900">Pilih "Ganti spreadsheet" &amp; Impor Data</p>
+            <p class="text-slate-600 mt-0.5">Biarkan pengaturan pemisah otomatis (<span class="font-semibold">Detect automatically</span>), lalu klik <span class="font-semibold">Import data</span>. Ringkasan paket, operasional, dan bahan tiap item menu akan tersusun rapi.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="mt-5 pt-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeSheetsGuideModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emeraldbrand-800 hover:bg-emeraldbrand-700 text-white transition">
+          Mengerti, Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER & TOOLBAR -->
+  <header class="bg-emeraldbrand-900 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight leading-tight">Kalkulator HPP Paket Makan Siang &amp; Per Menu</h1>
+            <span id="autosave-status-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-400/15 text-emerald-200 border border-emerald-300/25">
+              <span id="autosave-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span id="autosave-status-text">Tersimpan otomatis</span>
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-emerald-200/90 mt-0.5">Rincian bahan per item menu, biaya operasional terpisah &amp; backup lintas perangkat</p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Cepat -->
+      <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
+        <button type="button" onclick="loadSamplePackage()"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/35 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Isi Contoh Makan Siang</span>
+        </button>
+
+        <button type="button" onclick="openSavedModal()"
+          class="px-3 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/15 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+          <span>Muat Paket</span>
+          <span id="saved-count-badge" class="bg-emerald-400 text-emeraldbrand-900 font-bold px-1.5 py-0.2 rounded-full text-[10px]">0</span>
+        </button>
+
+        <button type="button" onclick="saveCurrentPackage()"
+          class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-emeraldbrand-900 transition flex items-center gap-1.5 shadow-xs">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          <span>Simpan Paket</span>
+        </button>
+
+        <!-- Simpan Backup (.json) -->
+        <button type="button" onclick="exportJsonBackup()"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-400/20 hover:bg-sky-400/30 text-sky-100 border border-sky-300/35 transition flex items-center gap-1.5" title="Unduh semua resep & draft aktif sebagai file .json">
+          <svg class="w-3.5 h-3.5 text-sky-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Simpan Backup (.json)</span>
+        </button>
+
+        <!-- Buka Backup (.json) -->
+        <button type="button" onclick="triggerJsonBackupImport()"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition flex items-center gap-1.5" title="Muat ulang file backup .json dari HP/PC/Google Drive">
+          <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Buka Backup (.json)</span>
+        </button>
+        <input type="file" id="json-backup-file-input" accept=".json,application/json" class="hidden" onchange="handleJsonBackupFileSelect(event)" />
+
+        <button type="button" onclick="confirmResetAll()"
+          class="px-2.5 py-2 rounded-xl text-xs font-medium bg-white/5 hover:bg-red-500/80 text-emerald-100 hover:text-white border border-white/10 transition flex items-center gap-1" title="Reset Semua">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+
+    <!-- Banner Tips Penyimpanan Permanen (Dismissible) -->
+    <div id="storage-tips-banner" class="mb-5 rounded-2xl bg-sky-50 border border-sky-200/90 p-3.5 sm:px-5 sm:py-3.5 flex items-start sm:items-center justify-between gap-3 no-print">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+        <p class="text-xs sm:text-sm text-sky-950 leading-relaxed">
+          <strong class="font-bold">Tips Penyimpanan Aman:</strong> Perubahan otomatis disimpan di browser ini. Namun jika Anda membuka aplikasi lewat pratinjau sementara atau ingin pindah antara <strong>HP dan PC</strong>, klik <button type="button" onclick="exportJsonBackup()" class="underline font-bold text-sky-800 hover:text-sky-950">Simpan Backup (.json)</button> agar resep tersimpan permanen di perangkat/Google Drive dan bisa dibuka kembali kapan saja.
+        </p>
+      </div>
+      <button type="button" onclick="dismissStorageTipsBanner()" class="p-1.5 rounded-lg text-sky-700 hover:text-sky-950 hover:bg-sky-100 transition shrink-0" title="Tutup info ini" aria-label="Tutup banner tips">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Header Khusus Saat Cetak PDF -->
+    <div class="hidden print-block mb-6 pb-4 border-b-2 border-emeraldbrand-800">
+      <div class="flex justify-between items-end">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-500 font-bold">Laporan Rincian HPP Paket Makan Siang &amp; Per Menu</p>
+          <h1 id="print-package-title" class="text-2xl font-extrabold text-slate-900 mt-1">Paket Makan Siang Komplit</h1>
+          <p id="print-package-subtitle" class="text-xs text-slate-600 mt-0.5">Target Produksi: 25 Porsi</p>
+        </div>
+        <p id="print-date" class="text-xs text-slate-500"></p>
+      </div>
+    </div>
+
+    <!-- GRID 2 KOLOM DI DESKTOP, 1 KOLOM DI HP -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start print-full">
+
+      <!-- ========================================================= -->
+      <!-- KOLOM KIRI: IDENTITAS PAKET, MULTI-MENU, OPERASIONAL, KEMASAN -->
+      <!-- ========================================================= -->
+      <div class="lg:col-span-7 space-y-6 print-full">
+
+        <!-- 1. IDENTITAS PAKET & JUMLAH PORSI -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 print-card">
+          <div class="flex items-center gap-2.5 mb-4">
+            <span class="w-7 h-7 rounded-lg bg-emeraldbrand-50 text-emeraldbrand-800 font-extrabold text-sm flex items-center justify-center border border-emeraldbrand-200">1</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Identitas Paket Makan Siang &amp; Target Porsi</h2>
+              <p class="text-xs text-slate-500">Atur nama paket makan siang dan jumlah porsi paket dalam 1 batch produksi</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div class="sm:col-span-8">
+              <label for="package-name" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+                Nama Paket Makan Siang
+              </label>
+              <input type="text" id="package-name" placeholder="Contoh: Paket Makan Siang Komplit"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emeraldbrand-700/20 focus:border-emeraldbrand-700 transition"
+                oninput="recalculateAll()" />
+            </div>
+
+            <div class="sm:col-span-4">
+              <label for="package-portions" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+                Jumlah Porsi Paket
+              </label>
+              <div class="relative flex items-center">
+                <input type="number" id="package-portions" inputmode="numeric" min="1" step="1" value="25"
+                  class="w-full px-3.5 py-2.5 pr-14 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white text-sm font-extrabold text-emeraldbrand-900 focus:outline-none focus:ring-2 focus:ring-emeraldbrand-700/20 focus:border-emeraldbrand-700 transition"
+                  oninput="onPackagePortionsChange()" />
+                <span class="absolute right-3.5 text-xs font-semibold text-slate-400 pointer-events-none">porsi</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. DAFTAR ITEM MENU (PER MENU) -->
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-emeraldbrand-800 text-white font-extrabold text-sm flex items-center justify-center shadow-xs">2</span>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Rincian Item Menu &amp; Bahan Baku per Menu</h2>
+                <p class="text-xs text-slate-500">Setiap item menu memiliki hasil porsi masak, porsi per paket, &amp; bahan bakunya sendiri</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 no-print">
+              <button type="button" onclick="toggleAllMenus(true)" class="text-xs font-semibold text-slate-500 hover:text-emeraldbrand-800 px-2 py-1 rounded-lg hover:bg-white transition">
+                Buka Semua
+              </button>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="toggleAllMenus(false)" class="text-xs font-semibold text-slate-500 hover:text-emeraldbrand-800 px-2 py-1 rounded-lg hover:bg-white transition">
+                Lipat Semua
+              </button>
+            </div>
+          </div>
+
+          <!-- Container Kartu-Kartu Item Menu -->
+          <div id="menus-container" class="space-y-4">
+            <!-- Kartu Menu dirender oleh JavaScript -->
+          </div>
+
+          <!-- Tombol Tambah Item Menu Baru -->
+          <button type="button" onclick="addMenuCard()"
+            class="w-full py-3.5 px-4 rounded-2xl border-2 border-dashed border-emeraldbrand-600/40 hover:border-emeraldbrand-700 bg-white hover:bg-emeraldbrand-50/60 text-emeraldbrand-800 font-bold text-sm transition flex items-center justify-center gap-2 shadow-2xs no-print">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+            <span>+ Tambah Item Menu Baru</span>
+          </button>
+        </section>
+
+        <!-- 3. BIAYA OPERASIONAL PRODUKSI (TERPISAH) -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 print-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-emeraldbrand-50 text-emeraldbrand-800 font-extrabold text-sm flex items-center justify-center border border-emeraldbrand-200">3</span>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Biaya Operasional Produksi (Terpisah)</h2>
+                <p class="text-xs text-slate-500">Input terpisah untuk Tenaga Kerja, LPG / Gas, dan Minyak Goreng per batch</p>
+              </div>
+            </div>
+            <span id="op-per-portion-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+              Rp 0 / porsi
+            </span>
+          </div>
+
+          <!-- 3 Kolom Utama Operasional: Tenaga Kerja, LPG / Gas, Minyak Goreng -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <!-- Tenaga Kerja -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="op-labor" class="flex items-center gap-1.5 text-xs font-bold text-slate-800 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                <span>Tenaga Kerja</span>
+              </label>
+              <p class="text-[11px] text-slate-500 mb-2">Upah masak / harian batch</p>
+              <div class="relative flex items-center">
+                <span class="absolute left-3 text-xs font-bold text-slate-400">Rp</span>
+                <input type="number" id="op-labor" inputmode="numeric" min="0" step="1000" value="0" placeholder="0"
+                  class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-emeraldbrand-700"
+                  oninput="recalculateAll()" />
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5 flex justify-between">
+                <span>Per porsi paket:</span>
+                <span id="op-labor-unit" class="font-bold text-slate-700">Rp 0</span>
+              </p>
+            </div>
+
+            <!-- LPG / Gas -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="op-lpg" class="flex items-center gap-1.5 text-xs font-bold text-slate-800 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                <span>LPG / Gas</span>
+              </label>
+              <p class="text-[11px] text-slate-500 mb-2">Biaya gas masak batch</p>
+              <div class="relative flex items-center">
+                <span class="absolute left-3 text-xs font-bold text-slate-400">Rp</span>
+                <input type="number" id="op-lpg" inputmode="numeric" min="0" step="500" value="0" placeholder="0"
+                  class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-emeraldbrand-700"
+                  oninput="recalculateAll()" />
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5 flex justify-between">
+                <span>Per porsi paket:</span>
+                <span id="op-lpg-unit" class="font-bold text-slate-700">Rp 0</span>
+              </p>
+            </div>
+
+            <!-- Minyak Goreng -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="op-oil" class="flex items-center gap-1.5 text-xs font-bold text-slate-800 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span>Minyak Goreng</span>
+              </label>
+              <p class="text-[11px] text-slate-500 mb-2">Minyak goreng &amp; tumis batch</p>
+              <div class="relative flex items-center">
+                <span class="absolute left-3 text-xs font-bold text-slate-400">Rp</span>
+                <input type="number" id="op-oil" inputmode="numeric" min="0" step="500" value="0" placeholder="0"
+                  class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-emeraldbrand-700"
+                  oninput="recalculateAll()" />
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5 flex justify-between">
+                <span>Per porsi paket:</span>
+                <span id="op-oil-unit" class="font-bold text-slate-700">Rp 0</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Item Operasional Tambahan Opsional (Listrik, Air, Transport, dll.) -->
+          <div class="mt-4 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wide">Operasional Lainnya (Opsional)</span>
+              <button type="button" onclick="addExtraOpRow()"
+                class="text-xs font-semibold text-emeraldbrand-800 hover:text-emeraldbrand-700 bg-emeraldbrand-50 hover:bg-emeraldbrand-100 px-3 py-1.5 rounded-lg border border-emeraldbrand-200 transition no-print">
+                + Tambah Operasional Lainnya
+              </button>
+            </div>
+
+            <div id="extra-op-list" class="space-y-2">
+              <!-- Baris operasional tambahan dirender oleh JS -->
+            </div>
+          </div>
+
+          <!-- Footer Subtotal Operasional -->
+          <div class="mt-4 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <span class="text-slate-600 font-medium">Total Operasional Batch:</span>
+            <div class="text-right">
+              <span id="total-op-batch-label" class="font-extrabold text-slate-900">Rp 0</span>
+              <span class="text-slate-400 mx-1">&bull;</span>
+              <span id="total-op-portion-label" class="font-bold text-emeraldbrand-800">Rp 0 / porsi</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. BIAYA KEMASAN PER PORSI -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 print-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-emeraldbrand-50 text-emeraldbrand-800 font-extrabold text-sm flex items-center justify-center border border-emeraldbrand-200">4</span>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Biaya Kemasan (Per Porsi Paket)</h2>
+                <p class="text-xs text-slate-500">Rincian kotak makan, sendok, tisu, plastik, stiker per 1 paket makan siang</p>
+              </div>
+            </div>
+            <span id="packaging-per-portion-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200">
+              Rp 0 / porsi
+            </span>
+          </div>
+
+          <div id="packaging-list" class="space-y-2.5">
+            <!-- Baris kemasan dirender oleh JS -->
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onclick="addPackagingRow()"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 no-print">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+              <span>+ Tambah Item Kemasan</span>
+            </button>
+
+            <div class="text-right ml-auto text-xs sm:text-sm">
+              <span class="text-slate-500">Total Kemasan (<span id="pkg-portion-count">25</span> porsi): </span>
+              <span id="total-packaging-batch-label" class="font-extrabold text-slate-900">Rp 0</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- KOLOM KANAN: RINGKASAN HPP GABUNGAN & SIMULASI HARGA JUAL -->
+      <!-- ========================================================= -->
+      <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-5 sticky-panel print-full">
+
+        <!-- KARTU RINGKASAN HPP PER PORSI -->
+        <section class="bg-emeraldbrand-900 text-white rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden print-card">
+          <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-white/5 pointer-events-none"></div>
+          <div class="absolute -left-10 -bottom-14 w-36 h-36 rounded-full bg-emerald-400/10 pointer-events-none"></div>
+
+          <div class="relative">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">Total HPP per Porsi Makan Siang</span>
+              <span id="summary-portions-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-200">
+                25 Porsi / Batch
+              </span>
+            </div>
+
+            <div class="mt-2">
+              <span id="summary-hpp-per-portion" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Rp 0</span>
+            </div>
+            <p class="text-xs text-emerald-200/80 mt-1">Modal pokok lengkap per porsi (Bahan Menu + Tenaga Kerja + LPG + Minyak + Kemasan)</p>
+
+            <!-- Breakdown Rincian per Item Menu -->
+            <div class="mt-5 pt-4 border-t border-white/15">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2">
+                <span>Kontribusi Bahan per Item Menu</span>
+                <span>Per Porsi Paket</span>
+              </div>
+              <div id="summary-menu-breakdown" class="space-y-1.5 text-xs sm:text-sm max-h-52 overflow-y-auto pr-1">
+                <!-- Daftar kontribusi tiap menu dirender di sini -->
+              </div>
+              <div class="flex justify-between items-center mt-2.5 pt-2 border-t border-white/10 text-xs sm:text-sm font-bold text-emerald-200">
+                <span>Subtotal Bahan Baku / Porsi</span>
+                <span id="summary-subtotal-ingredients-portion">Rp 0</span>
+              </div>
+            </div>
+
+            <!-- Breakdown Operasional Terpisah & Kemasan per Porsi -->
+            <div class="mt-4 pt-3.5 border-t border-white/15 space-y-2 text-xs sm:text-sm">
+              <div class="flex justify-between items-center text-emerald-100">
+                <span>Tenaga Kerja / Porsi</span>
+                <span id="summary-op-labor-portion" class="font-semibold text-white">Rp 0</span>
+              </div>
+              <div class="flex justify-between items-center text-emerald-100">
+                <span>LPG / Gas / Porsi</span>
+                <span id="summary-op-lpg-portion" class="font-semibold text-white">Rp 0</span>
+              </div>
+              <div class="flex justify-between items-center text-emerald-100">
+                <span>Minyak Goreng / Porsi</span>
+                <span id="summary-op-oil-portion" class="font-semibold text-white">Rp 0</span>
+              </div>
+              <div id="summary-op-extra-row" class="hidden justify-between items-center text-emerald-100">
+                <span>Operasional Lainnya / Porsi</span>
+                <span id="summary-op-extra-portion" class="font-semibold text-white">Rp 0</span>
+              </div>
+              <div class="flex justify-between items-center text-emerald-100 pt-1 border-t border-white/10">
+                <span>Kemasan / Porsi</span>
+                <span id="summary-pkg-portion" class="font-semibold text-white">Rp 0</span>
+              </div>
+            </div>
+
+            <!-- Total Modal Batch Keseluruhan -->
+            <div class="mt-4 pt-3.5 border-t border-white/20 flex justify-between items-center text-sm sm:text-base font-extrabold text-amber-300">
+              <span>Total HPP 1 Batch (<span id="summary-batch-count-text">25</span> porsi)</span>
+              <span id="summary-total-batch-modal">Rp 0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- KARTU SIMULASI HARGA JUAL, MARGIN & EKSPOR -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/90 print-card">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Simulasi Harga Jual &amp; Margin</h2>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+              2 Arah Otomatis
+            </span>
+          </div>
+
+          <!-- Slider & Input Margin (%) -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <label for="margin-percent-input" class="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                Target Margin Keuntungan (%)
+              </label>
+              <div class="relative w-24">
+                <input type="number" id="margin-percent-input" inputmode="decimal" value="40" step="1"
+                  class="w-full pr-7 pl-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-right text-sm font-extrabold text-emeraldbrand-900 focus:outline-none focus:border-emeraldbrand-700"
+                  oninput="onMarginInputChange()" />
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+              </div>
+            </div>
+
+            <input type="range" id="margin-slider" min="0" max="200" value="40" class="w-full no-print" oninput="onMarginSliderChange()" />
+            <div class="flex justify-between text-[10px] font-medium text-slate-400 mt-1 no-print">
+              <span>0% (Impas)</span>
+              <span>50%</span>
+              <span>100%</span>
+              <span>200%</span>
+            </div>
+          </div>
+
+          <!-- Input Harga Jual per Porsi (Rp) -->
+          <div class="mb-5">
+            <label for="selling-price-input" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+              Harga Jual per Porsi Paket (Rp)
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-base font-extrabold text-emeraldbrand-800">Rp</span>
+              <input type="number" id="selling-price-input" inputmode="numeric" min="0" step="500" value="0"
+                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-emeraldbrand-700/30 bg-emeraldbrand-50/40 focus:bg-white text-xl font-extrabold text-emeraldbrand-900 focus:outline-none focus:border-emeraldbrand-700 transition"
+                oninput="onSellingPriceChange()" />
+            </div>
+
+            <!-- Tombol Pembulatan Cepat -->
+            <div class="flex flex-wrap items-center gap-2 mt-2.5 no-print">
+              <span class="text-[11px] font-medium text-slate-500">Bulatkan ke atas:</span>
+              <button type="button" onclick="roundSellingPrice(500)"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Ke Rp 500
+              </button>
+              <button type="button" onclick="roundSellingPrice(1000)"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Ke Rp 1.000
+              </button>
+            </div>
+          </div>
+
+          <!-- Box Hasil Keuntungan -->
+          <div id="profit-summary-box" class="rounded-xl p-4 bg-emerald-50/90 border border-emerald-200 space-y-2.5 transition-colors">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-600">Keuntungan Bersih / Porsi</span>
+              <span id="profit-per-portion-display" class="text-base font-extrabold text-emerald-700">Rp 0</span>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-emerald-200/70">
+              <span class="text-xs font-semibold text-slate-600">Total Keuntungan (<span id="profit-portions-mirror">25</span> porsi)</span>
+              <span id="profit-per-batch-display" class="text-base font-extrabold text-emerald-900">Rp 0</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+              <span>Total Omzet Kotor / Batch:</span>
+              <span id="revenue-per-batch-display" class="font-bold text-slate-700">Rp 0</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar Visual Komposisi Harga Jual -->
+          <div class="mt-5 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700">Komposisi Harga Jual per Porsi</span>
+              <span class="text-[11px] font-semibold text-slate-400">Visualisasi</span>
+            </div>
+
+            <!-- Stacked Bar -->
+            <div class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden flex shadow-inner">
+              <div id="bar-ingredients" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%" title="Bahan Baku"></div>
+              <div id="bar-operational" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%" title="Operasional"></div>
+              <div id="bar-packaging" class="bg-purple-500 h-full transition-all duration-300" style="width: 0%" title="Kemasan"></div>
+              <div id="bar-profit" class="bg-sky-500 h-full transition-all duration-300" style="width: 0%" title="Keuntungan"></div>
+            </div>
+
+            <!-- Legend Komposisi -->
+            <div class="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-3 text-[11px]">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-slate-600">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-emerald-600 shrink-0"></span>Bahan Menu
+                </span>
+                <span id="pct-ingredients" class="font-bold text-slate-800">0%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-slate-600">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-amber-500 shrink-0"></span>Operasional
+                </span>
+                <span id="pct-operational" class="font-bold text-slate-800">0%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-slate-600">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-purple-500 shrink-0"></span>Kemasan
+                </span>
+                <span id="pct-packaging" class="font-bold text-slate-800">0%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-slate-600">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-sky-500 shrink-0"></span>Profit Bersih
+                </span>
+                <span id="pct-profit" class="font-bold text-slate-800">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Ekspor Google Sheets CSV Utama -->
+          <div class="mt-5 pt-4 border-t border-slate-100 space-y-2.5 no-print">
+            <div class="flex gap-2">
+              <button type="button" onclick="exportToGoogleSheetsCSV()"
+                class="flex-1 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Ekspor CSV (Google Sheets)</span>
+              </button>
+              <button type="button" onclick="openSheetsGuideModal()"
+                class="px-3 py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-200 transition flex items-center justify-center shrink-0" title="Cara buka di Google Sheets">
+                <span>Panduan</span>
+              </button>
+            </div>
+
+            <!-- Tombol Salin WA & Cetak PDF -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" onclick="copyWhatsAppSummary()"
+                class="px-4 py-2.5 rounded-xl bg-emeraldbrand-800 hover:bg-emeraldbrand-700 text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                <span>Salin Ringkasan WA</span>
+              </button>
+
+              <button type="button" onclick="printReport()"
+                class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm border border-slate-300 transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <span>Cetak / Simpan PDF</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Helper textarea untuk copy clipboard -->
+  <textarea id="clipboard-helper" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+
+  <script>
+    /**
+     * KONSTANTA & STATE APLIKASI
+     */
+    const STORAGE_SAVED_KEY = 'hpp_makan_siang_saved_v3';
+    const STORAGE_DRAFT_KEY = 'hpp_makan_siang_draft_v3';
+    const STORAGE_BANNER_DISMISSED_KEY = 'hpp_makan_siang_banner_dismissed_v1';
+
+    const UNITS = ['gr', 'ml', 'pcs', 'kg', 'liter', 'ikat', 'papan', 'bungkus', 'sdm', 'sdt'];
+
+    let menus = [];
+    let extraOperationalItems = [];
+    let packagingItems = [];
+    let lastEditedMode = 'margin'; // 'margin' atau 'price'
+    let confirmCallback = null;
+    let pendingJsonBackupData = null;
+
+    /**
+     * UTILITAS FORMATTER & ESCAPE
+     */
+    function formatRupiah(amount) {
+      if (isNaN(amount) || !isFinite(amount)) return 'Rp 0';
+      const isNegative = amount < 0;
+      const rounded = Math.round(Math.abs(amount));
+      const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return (isNegative ? '-Rp ' : 'Rp ') + formatted;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    }
+
+    /**
+     * TOAST, MODAL KONFIRMASI & MODAL PANDUAN GOOGLE SHEETS
+     */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styleMap = {
+        success: 'bg-emeraldbrand-900 text-white border-emeraldbrand-700',
+        error: 'bg-red-700 text-white border-red-800',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+      const dotMap = {
+        success: 'bg-emerald-400',
+        error: 'bg-red-300',
+        info: 'bg-amber-300'
+      };
+
+      el.className = `${styleMap[type] || styleMap.success} pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotMap[type] || dotMap.success} shrink-0"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    function openSheetsGuideModal() {
+      const modal = document.getElementById('sheets-guide-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSheetsGuideModal() {
+      const modal = document.getElementById('sheets-guide-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    /**
+     * LOGIKA ITEM MENU & BAHAN BAKU
+     * Setiap item menu memiliki:
+     * - portions: hasil porsi masak dari resep menu tersebut (mis. 25 porsi)
+     * - portionsPerPackage: porsi/faktor item menu ini di dalam 1 paket makan siang (default: 1)
+     */
+    function getPackagePortions() {
+      const val = parseInt(document.getElementById('package-portions').value, 10);
+      return (!isNaN(val) && val >= 1) ? val : 1;
+    }
+
+    function onPackagePortionsChange() {
+      const newPortions = getPackagePortions();
+      menus.forEach(m => {
+        if (!m.customPortions) {
+          m.portions = newPortions;
+          const portionInput = document.getElementById(`menu-portions-${m.id}`);
+          if (portionInput) portionInput.value = newPortions;
+        }
+      });
+      recalculateAll();
+    }
+
+    function addMenuCard(presetData = null) {
+      const pkgPortions = getPackagePortions();
+      const newMenu = {
+        id: uid('menu'),
+        name: presetData?.name || '',
+        portions: presetData?.portions ?? pkgPortions,
+        portionsPerPackage: presetData?.portionsPerPackage ?? 1,
+        customPortions: presetData?.customPortions || false,
+        collapsed: false,
+        ingredients: presetData?.ingredients
+          ? presetData.ingredients.map(ing => ({
+              id: uid('ing'),
+              name: ing.name || '',
+              buyPrice: ing.buyPrice ?? '',
+              buyQty: ing.buyQty ?? '',
+              unit: ing.unit || 'gr',
+              usedQty: ing.usedQty ?? ''
+            }))
+          : [
+              { id: uid('ing'), name: '', buyPrice: '', buyQty: '', unit: 'gr', usedQty: '' },
+              { id: uid('ing'), name: '', buyPrice: '', buyQty: '', unit: 'gr', usedQty: '' }
+            ]
+      };
+      menus.push(newMenu);
+      renderMenus();
+      recalculateAll();
+    }
+
+    function removeMenuCard(menuId) {
+      if (menus.length <= 1) {
+        showToast('Minimal harus ada 1 item menu di dalam paket makan siang.', 'error');
+        return;
+      }
+      const target = menus.find(m => m.id === menuId);
+      const label = target?.name?.trim() || 'item menu ini';
+      openConfirmModal(
+        'Hapus Item Menu?',
+        `Item menu "${label}" beserta seluruh rincian bahan bakunya akan dihapus.`,
+        () => {
+          menus = menus.filter(m => m.id !== menuId);
+          renderMenus();
+          recalculateAll();
+          showToast(`Item menu "${label}" dihapus.`, 'info');
+        }
+      );
+    }
+
+    function toggleMenuCollapse(menuId) {
+      const menu = menus.find(m => m.id === menuId);
+      if (!menu) return;
+      menu.collapsed = !menu.collapsed;
+
+      const bodyEl = document.getElementById(`menu-body-${menuId}`);
+      const iconEl = document.getElementById(`menu-chevron-${menuId}`);
+      if (bodyEl) bodyEl.classList.toggle('hidden', menu.collapsed);
+      if (iconEl) iconEl.style.transform = menu.collapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+      saveDraftToLocal();
+    }
+
+    function toggleAllMenus(expand) {
+      menus.forEach(m => {
+        m.collapsed = !expand;
+        const bodyEl = document.getElementById(`menu-body-${m.id}`);
+        const iconEl = document.getElementById(`menu-chevron-${m.id}`);
+        if (bodyEl) bodyEl.classList.toggle('hidden', m.collapsed);
+        if (iconEl) iconEl.style.transform = m.collapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+      });
+      saveDraftToLocal();
+    }
+
+    function updateMenuField(menuId, field, value) {
+      const menu = menus.find(m => m.id === menuId);
+      if (!menu) return;
+
+      if (field === 'name') {
+        menu.name = value;
+      } else if (field === 'portions') {
+        const num = parseInt(value, 10);
+        menu.portions = (!isNaN(num) && num >= 1) ? num : 1;
+        menu.customPortions = (menu.portions !== getPackagePortions());
+      } else if (field === 'portionsPerPackage') {
+        const factor = parseFloat(value);
+        menu.portionsPerPackage = (!isNaN(factor) && factor > 0) ? factor : 1;
+      }
+      recalculateAll();
+    }
+
+    function addIngredientToMenu(menuId) {
+      const menu = menus.find(m => m.id === menuId);
+      if (!menu) return;
+      menu.ingredients.push({
+        id: uid('ing'),
+        name: '',
+        buyPrice: '',
+        buyQty: '',
+        unit: 'gr',
+        usedQty: ''
+      });
+      menu.collapsed = false;
+      renderMenus();
+      recalculateAll();
+    }
+
+    function removeIngredientFromMenu(menuId, ingId) {
+      const menu = menus.find(m => m.id === menuId);
+      if (!menu) return;
+      if (menu.ingredients.length <= 1) {
+        menu.ingredients[0] = { id: uid('ing'), name: '', buyPrice: '', buyQty: '', unit: 'gr', usedQty: '' };
+      } else {
+        menu.ingredients = menu.ingredients.filter(i => i.id !== ingId);
+      }
+      renderMenus();
+      recalculateAll();
+    }
+
+    function updateMenuIngredient(menuId, ingId, field, value) {
+      const menu = menus.find(m => m.id === menuId);
+      if (!menu) return;
+      const ing = menu.ingredients.find(i => i.id === ingId);
+      if (!ing) return;
+
+      if (field === 'name' || field === 'unit') {
+        ing[field] = value;
+        if (field === 'unit') {
+          const badge = document.getElementById(`ing-used-unit-${ingId}`);
+          if (badge) badge.textContent = value;
+        }
+      } else {
+        ing[field] = value === '' ? '' : parseFloat(value);
+      }
+
+      const rowCost = calculateIngredientCost(ing);
+      const costEl = document.getElementById(`ing-cost-${ingId}`);
+      if (costEl) costEl.textContent = formatRupiah(rowCost);
+
+      recalculateAll();
+    }
+
+    function calculateIngredientCost(ing) {
+      const price = parseFloat(ing.buyPrice) || 0;
+      const buyQty = parseFloat(ing.buyQty) || 0;
+      const usedQty = parseFloat(ing.usedQty) || 0;
+      if (price <= 0 || buyQty <= 0 || usedQty <= 0) return 0;
+      return (price / buyQty) * usedQty;
+    }
+
+    function calculateMenuTotals(menu) {
+      const totalBatchCost = menu.ingredients.reduce((sum, ing) => sum + calculateIngredientCost(ing), 0);
+      const menuPortions = (menu.portions && menu.portions >= 1) ? menu.portions : getPackagePortions();
+      const portionsPerPackage = (menu.portionsPerPackage && menu.portionsPerPackage > 0) ? menu.portionsPerPackage : 1;
+      const costPerMenuPortion = totalBatchCost / menuPortions;
+      const costInPackagePortion = costPerMenuPortion * portionsPerPackage;
+      return {
+        totalBatchCost,
+        menuPortions,
+        portionsPerPackage,
+        costPerMenuPortion,
+        costInPackagePortion
+      };
+    }
+
+    /**
+     * RENDER DAFTAR KARTU ITEM MENU
+     */
+    function renderMenus() {
+      const container = document.getElementById('menus-container');
+      container.innerHTML = '';
+
+      menus.forEach((menu, mIdx) => {
+        const totals = calculateMenuTotals(menu);
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden print-card';
+
+        const ingredientsHtml = menu.ingredients.map((ing, iIdx) => {
+          const rowCost = calculateIngredientCost(ing);
+          const unitOpts = UNITS.map(u => `<option value="${u}" ${ing.unit === u ? 'selected' : ''}>${u}</option>`).join('');
+
+          return `
+            <div class="p-3 sm:p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-2 items-center">
+                
+                <!-- Nama Bahan -->
+                <div class="md:col-span-3 flex items-center justify-between gap-2">
+                  <div class="w-full">
+                    <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Bahan #${iIdx + 1}</label>
+                    <input type="text" value="${escapeHtml(ing.name)}" placeholder="Nama bahan..."
+                      class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-emeraldbrand-700"
+                      oninput="updateMenuIngredient('${menu.id}', '${ing.id}', 'name', this.value)" />
+                  </div>
+                  <button type="button" onclick="removeIngredientFromMenu('${menu.id}', '${ing.id}')"
+                    class="md:hidden mt-4 p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition no-print" title="Hapus bahan">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+
+                <!-- Harga Beli -->
+                <div class="md:col-span-3">
+                  <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Harga Beli (Rp)</label>
+                  <div class="relative flex items-center">
+                    <span class="absolute left-2.5 text-xs font-semibold text-slate-400">Rp</span>
+                    <input type="number" inputmode="numeric" min="0" step="100" value="${ing.buyPrice}" placeholder="0"
+                      class="w-full pl-8 pr-2 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emeraldbrand-700"
+                      oninput="updateMenuIngredient('${menu.id}', '${ing.id}', 'buyPrice', this.value)" />
+                  </div>
+                </div>
+
+                <!-- Isi Kemasan + Satuan & Takaran Pakai -->
+                <div class="grid grid-cols-2 md:col-span-4 gap-2">
+                  <div>
+                    <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Isi Kemasan</label>
+                    <div class="flex rounded-lg border border-slate-300 bg-white overflow-hidden focus-within:border-emeraldbrand-700">
+                      <input type="number" inputmode="decimal" min="0" step="any" value="${ing.buyQty}" placeholder="1000"
+                        class="w-full px-2 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none"
+                        oninput="updateMenuIngredient('${menu.id}', '${ing.id}', 'buyQty', this.value)" />
+                      <select onchange="updateMenuIngredient('${menu.id}', '${ing.id}', 'unit', this.value)"
+                        class="bg-slate-100 text-slate-700 text-xs font-bold px-1.5 border-l border-slate-200 focus:outline-none">
+                        ${unitOpts}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Takaran Pakai</label>
+                    <div class="relative flex items-center">
+                      <input type="number" inputmode="decimal" min="0" step="any" value="${ing.usedQty}" placeholder="250"
+                        class="w-full pl-2.5 pr-11 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-emeraldbrand-700"
+                        oninput="updateMenuIngredient('${menu.id}', '${ing.id}', 'usedQty', this.value)" />
+                      <span id="ing-used-unit-${ing.id}" class="absolute right-2 text-[10px] font-semibold text-slate-400 pointer-events-none">${ing.unit}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Biaya Terpakai & Tombol Hapus Desktop -->
+                <div class="md:col-span-2 flex items-center justify-between md:justify-end gap-1.5 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/70">
+                  <span class="md:hidden text-xs text-slate-500">Biaya bahan:</span>
+                  <span id="ing-cost-${ing.id}" class="text-xs sm:text-sm font-bold text-emeraldbrand-800 truncate">
+                    ${formatRupiah(rowCost)}
+                  </span>
+                  <button type="button" onclick="removeIngredientFromMenu('${menu.id}', '${ing.id}')"
+                    class="hidden md:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition no-print" title="Hapus baris">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <!-- Header Kartu Item Menu -->
+          <div class="bg-slate-50/90 px-4 sm:px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <button type="button" onclick="toggleMenuCollapse('${menu.id}')"
+                class="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-emeraldbrand-800 hover:border-emeraldbrand-300 transition no-print" title="Lipat / Buka Menu">
+                <svg id="menu-chevron-${menu.id}" class="w-4 h-4 transition-transform duration-200" style="transform: ${menu.collapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
+
+              <span class="text-xs font-extrabold px-2 py-1 rounded-md bg-emeraldbrand-800 text-white shrink-0">
+                Item #${mIdx + 1}
+              </span>
+
+              <input type="text" value="${escapeHtml(menu.name)}" placeholder="Nama Item Menu (mis. Pesmol Ikan Kembung)"
+                class="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-emeraldbrand-700"
+                oninput="updateMenuField('${menu.id}', 'name', this.value)" />
+            </div>
+
+            <!-- Hasil Porsi Masak Menu, Porsi/Paket & Hapus Menu -->
+            <div class="flex items-center gap-2 flex-wrap ml-auto">
+              <div class="flex items-center bg-white rounded-xl border border-slate-300 px-2.5 py-1" title="Jumlah porsi yang dihasilkan dari resep item menu ini">
+                <span class="text-[11px] font-semibold text-slate-500 mr-1">Hasil:</span>
+                <input type="number" id="menu-portions-${menu.id}" inputmode="numeric" min="1" step="1" value="${menu.portions}"
+                  class="w-11 text-center text-xs sm:text-sm font-extrabold text-emeraldbrand-900 focus:outline-none"
+                  oninput="updateMenuField('${menu.id}', 'portions', this.value)" />
+                <span class="text-[11px] font-medium text-slate-400">porsi</span>
+              </div>
+
+              <div class="flex items-center bg-emerald-50/80 rounded-xl border border-emerald-200 px-2.5 py-1" title="Jumlah porsi/potong item menu ini di dalam 1 porsi paket makan siang">
+                <span class="text-[11px] font-semibold text-emerald-900 mr-1">/paket:</span>
+                <input type="number" id="menu-per-pkg-${menu.id}" inputmode="decimal" min="0.1" step="0.5" value="${menu.portionsPerPackage}"
+                  class="w-11 text-center text-xs sm:text-sm font-extrabold text-emerald-900 bg-transparent focus:outline-none"
+                  oninput="updateMenuField('${menu.id}', 'portionsPerPackage', this.value)" />
+              </div>
+
+              <button type="button" onclick="removeMenuCard('${menu.id}')"
+                class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition no-print" title="Hapus Item Menu">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Body Daftar Bahan Menu (Collapsible) -->
+          <div id="menu-body-${menu.id}" class="menu-body-collapsible p-4 sm:p-5 ${menu.collapsed ? 'hidden' : ''}">
+            <div class="hidden md:grid md:grid-cols-12 gap-2 px-2.5 py-1.5 bg-slate-100 rounded-lg text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+              <div class="col-span-3">Nama Bahan</div>
+              <div class="col-span-3">Harga Beli (Rp)</div>
+              <div class="col-span-2">Isi Kemasan</div>
+              <div class="col-span-2">Takaran Pakai</div>
+              <div class="col-span-2 text-right pr-6">Biaya Terpakai</div>
+            </div>
+
+            <div class="space-y-2.5">
+              ${ingredientsHtml}
+            </div>
+
+            <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between no-print">
+              <button type="button" onclick="addIngredientToMenu('${menu.id}')"
+                class="px-3.5 py-2 rounded-xl bg-emeraldbrand-50 hover:bg-emeraldbrand-100 text-emeraldbrand-800 font-bold text-xs border border-emeraldbrand-200 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                <span>+ Tambah Bahan</span>
+              </button>
+              <span class="text-[11px] text-slate-400">${menu.ingredients.length} baris bahan</span>
+            </div>
+          </div>
+
+          <!-- Footer Ringkasan per Item Menu -->
+          <div class="bg-emeraldbrand-50/70 px-4 sm:px-5 py-3 border-t border-emeraldbrand-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Total Bahan: <strong id="menu-total-batch-${menu.id}" class="text-slate-900">${formatRupiah(totals.totalBatchCost)}</strong></span>
+              <span class="text-slate-400">&bull;</span>
+              <span>Per Porsi Menu: <strong id="menu-unit-portion-${menu.id}" class="text-slate-800">${formatRupiah(totals.costPerMenuPortion)}</strong></span>
+            </div>
+            <div class="font-bold text-emeraldbrand-900 bg-white px-3 py-1 rounded-lg border border-emeraldbrand-200/80 shadow-2xs">
+              Di 1 Paket (<span id="menu-factor-label-${menu.id}">${totals.portionsPerPackage}</span>x): <span id="menu-hpp-portion-${menu.id}" class="text-emeraldbrand-700 font-extrabold">${formatRupiah(totals.costInPackagePortion)}</span>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * BIAYA OPERASIONAL TAMBAHAN (OPSIONAL)
+     */
+    function addExtraOpRow(data = null) {
+      extraOperationalItems.push({
+        id: uid('opx'),
+        name: data?.name || '',
+        cost: data?.cost ?? ''
+      });
+      renderExtraOpList();
+      recalculateAll();
+    }
+
+    function removeExtraOpRow(id) {
+      extraOperationalItems = extraOperationalItems.filter(item => item.id !== id);
+      renderExtraOpList();
+      recalculateAll();
+    }
+
+    function updateExtraOpField(id, field, value) {
+      const item = extraOperationalItems.find(i => i.id === id);
+      if (!item) return;
+      item[field] = field === 'name' ? value : (value === '' ? '' : parseFloat(value));
+      recalculateAll();
+    }
+
+    function renderExtraOpList() {
+      const container = document.getElementById('extra-op-list');
+      if (extraOperationalItems.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-slate-400 italic">Belum ada operasional lainnya. Klik "+ Tambah Operasional Lainnya" bila diperlukan.</p>`;
+        return;
+      }
+
+      container.innerHTML = extraOperationalItems.map(item => `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${escapeHtml(item.name)}" placeholder="Nama biaya (mis. Listrik / Air / Transport)"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-emeraldbrand-700"
+            oninput="updateExtraOpField('${item.id}', 'name', this.value)" />
+          <div class="relative w-32 sm:w-40 shrink-0">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+            <input type="number" inputmode="numeric" min="0" step="500" value="${item.cost}" placeholder="0"
+              class="w-full pl-8 pr-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-emeraldbrand-700"
+              oninput="updateExtraOpField('${item.id}', 'cost', this.value)" />
+          </div>
+          <button type="button" onclick="removeExtraOpRow('${item.id}')"
+            class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition no-print" title="Hapus">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * BIAYA KEMASAN PER PORSI
+     */
+    function addPackagingRow(data = null) {
+      packagingItems.push({
+        id: uid('pkg'),
+        name: data?.name || '',
+        costPerUnit: data?.costPerUnit ?? ''
+      });
+      renderPackagingList();
+      recalculateAll();
+    }
+
+    function removePackagingRow(id) {
+      if (packagingItems.length <= 1) {
+        packagingItems[0] = { id: uid('pkg'), name: '', costPerUnit: '' };
+      } else {
+        packagingItems = packagingItems.filter(item => item.id !== id);
+      }
+      renderPackagingList();
+      recalculateAll();
+    }
+
+    function updatePackagingField(id, field, value) {
+      const item = packagingItems.find(i => i.id === id);
+      if (!item) return;
+      item[field] = field === 'name' ? value : (value === '' ? '' : parseFloat(value));
+      recalculateAll();
+    }
+
+    function renderPackagingList() {
+      const container = document.getElementById('packaging-list');
+      container.innerHTML = packagingItems.map(item => `
+        <div class="flex items-center gap-2">
+          <input type="text" value="${escapeHtml(item.name)}" placeholder="Item kemasan (mis. Kotak Makan / Sendok & Tisu)"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-emeraldbrand-700"
+            oninput="updatePackagingField('${item.id}', 'name', this.value)" />
+          <div class="relative w-32 sm:w-40 shrink-0">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+            <input type="number" inputmode="numeric" min="0" step="100" value="${item.costPerUnit}" placeholder="0"
+              class="w-full pl-8 pr-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-emeraldbrand-700"
+              oninput="updatePackagingField('${item.id}', 'costPerUnit', this.value)" />
+          </div>
+          <button type="button" onclick="removePackagingRow('${item.id}')"
+            class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition no-print" title="Hapus">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * PERHITUNGAN GABUNGAN & UPDATE UI RINGKASAN
+     */
+    function computeAllMetrics() {
+      const packageName = document.getElementById('package-name').value.trim() || 'Paket Makan Siang Komplit';
+      const packagePortions = getPackagePortions();
+
+      // 1. Hitung tiap item menu
+      const menuBreakdown = menus.map((m, idx) => {
+        const totals = calculateMenuTotals(m);
+        return {
+          id: m.id,
+          name: m.name.trim() || `Item Menu #${idx + 1}`,
+          totalBatchCost: totals.totalBatchCost,
+          menuPortions: totals.menuPortions,
+          portionsPerPackage: totals.portionsPerPackage,
+          costPerMenuPortion: totals.costPerMenuPortion,
+          costInPackagePortion: totals.costInPackagePortion,
+          ingredients: m.ingredients
+        };
+      });
+
+      const ingredientsPerPortion = menuBreakdown.reduce((sum, m) => sum + m.costInPackagePortion, 0);
+      const ingredientsTotalBatch = menuBreakdown.reduce((sum, m) => sum + m.totalBatchCost, 0);
+
+      // 2. Hitung Operasional Terpisah: Tenaga Kerja, LPG / Gas, Minyak Goreng, Operasional Lainnya
+      const opLaborBatch = parseFloat(document.getElementById('op-labor').value) || 0;
+      const opLpgBatch = parseFloat(document.getElementById('op-lpg').value) || 0;
+      const opOilBatch = parseFloat(document.getElementById('op-oil').value) || 0;
+      const opExtraBatch = extraOperationalItems.reduce((sum, item) => sum + (parseFloat(item.cost) || 0), 0);
+
+      const opTotalBatch = opLaborBatch + opLpgBatch + opOilBatch + opExtraBatch;
+      const opLaborPortion = opLaborBatch / packagePortions;
+      const opLpgPortion = opLpgBatch / packagePortions;
+      const opOilPortion = opOilBatch / packagePortions;
+      const opExtraPortion = opExtraBatch / packagePortions;
+      const opPerPortion = opTotalBatch / packagePortions;
+
+      // 3. Hitung Kemasan per porsi paket
+      const pkgPerPortion = packagingItems.reduce((sum, item) => sum + (parseFloat(item.costPerUnit) || 0), 0);
+      const pkgTotalBatch = pkgPerPortion * packagePortions;
+
+      // 4. Total HPP per Porsi & Total HPP 1 Batch
+      const hppPerPortion = ingredientsPerPortion + opPerPortion + pkgPerPortion;
+      const totalModalBatch = hppPerPortion * packagePortions;
+
+      return {
+        packageName,
+        packagePortions,
+        menuBreakdown,
+        ingredientsPerPortion,
+        ingredientsTotalBatch,
+        opLaborBatch,
+        opLpgBatch,
+        opOilBatch,
+        opExtraBatch,
+        opTotalBatch,
+        opLaborPortion,
+        opLpgPortion,
+        opOilPortion,
+        opExtraPortion,
+        opPerPortion,
+        pkgPerPortion,
+        pkgTotalBatch,
+        hppPerPortion,
+        totalModalBatch
+      };
+    }
+
+    function recalculateAll() {
+      const m = computeAllMetrics();
+
+      // Update footer tiap kartu item menu
+      m.menuBreakdown.forEach(item => {
+        const batchEl = document.getElementById(`menu-total-batch-${item.id}`);
+        const unitPortionEl = document.getElementById(`menu-unit-portion-${item.id}`);
+        const factorLabelEl = document.getElementById(`menu-factor-label-${item.id}`);
+        const pkgPortionEl = document.getElementById(`menu-hpp-portion-${item.id}`);
+        if (batchEl) batchEl.textContent = formatRupiah(item.totalBatchCost);
+        if (unitPortionEl) unitPortionEl.textContent = formatRupiah(item.costPerMenuPortion);
+        if (factorLabelEl) factorLabelEl.textContent = item.portionsPerPackage;
+        if (pkgPortionEl) pkgPortionEl.textContent = formatRupiah(item.costInPackagePortion);
+      });
+
+      // Update label per-porsi di kartu Operasional
+      document.getElementById('op-labor-unit').textContent = formatRupiah(m.opLaborPortion);
+      document.getElementById('op-lpg-unit').textContent = formatRupiah(m.opLpgPortion);
+      document.getElementById('op-oil-unit').textContent = formatRupiah(m.opOilPortion);
+      document.getElementById('op-per-portion-badge').textContent = `${formatRupiah(m.opPerPortion)} / porsi`;
+      document.getElementById('total-op-batch-label').textContent = formatRupiah(m.opTotalBatch);
+      document.getElementById('total-op-portion-label').textContent = `${formatRupiah(m.opPerPortion)} / porsi`;
+
+      // Update label di kartu Kemasan
+      document.getElementById('packaging-per-portion-badge').textContent = `${formatRupiah(m.pkgPerPortion)} / porsi`;
+      document.getElementById('pkg-portion-count').textContent = m.packagePortions;
+      document.getElementById('total-packaging-batch-label').textContent = formatRupiah(m.pkgTotalBatch);
+
+      // Update Panel Ringkasan Utama
+      document.getElementById('summary-portions-badge').textContent = `${m.packagePortions} Porsi / Batch`;
+      document.getElementById('summary-hpp-per-portion').textContent = formatRupiah(m.hppPerPortion);
+      document.getElementById('summary-subtotal-ingredients-portion').textContent = formatRupiah(m.ingredientsPerPortion);
+      document.getElementById('summary-op-labor-portion').textContent = formatRupiah(m.opLaborPortion);
+      document.getElementById('summary-op-lpg-portion').textContent = formatRupiah(m.opLpgPortion);
+      document.getElementById('summary-op-oil-portion').textContent = formatRupiah(m.opOilPortion);
+
+      const extraRowEl = document.getElementById('summary-op-extra-row');
+      if (m.opExtraPortion > 0) {
+        extraRowEl.classList.remove('hidden');
+        extraRowEl.classList.add('flex');
+        document.getElementById('summary-op-extra-portion').textContent = formatRupiah(m.opExtraPortion);
+      } else {
+        extraRowEl.classList.add('hidden');
+        extraRowEl.classList.remove('flex');
+      }
+
+      document.getElementById('summary-pkg-portion').textContent = formatRupiah(m.pkgPerPortion);
+      document.getElementById('summary-batch-count-text').textContent = m.packagePortions;
+      document.getElementById('summary-total-batch-modal').textContent = formatRupiah(m.totalModalBatch);
+      document.getElementById('profit-portions-mirror').textContent = m.packagePortions;
+
+      // Render daftar kontribusi tiap item menu di panel kanan
+      const menuListEl = document.getElementById('summary-menu-breakdown');
+      menuListEl.innerHTML = m.menuBreakdown.map(item => `
+        <div class="flex items-center justify-between gap-2 text-emerald-100/95">
+          <span class="truncate">&bull; ${escapeHtml(item.name)} ${item.portionsPerPackage !== 1 ? `<span class="text-[11px] text-emerald-300">(${item.portionsPerPackage}x)</span>` : ''}</span>
+          <span class="font-semibold text-white shrink-0">${formatRupiah(item.costInPackagePortion)}</span>
+        </div>
+      `).join('');
+
+      // Sinkronkan Harga Jual & Margin (2 arah)
+      let sellingPrice = 0;
+      if (lastEditedMode === 'margin') {
+        const marginPct = parseFloat(document.getElementById('margin-percent-input').value) || 0;
+        sellingPrice = Math.round(m.hppPerPortion * (1 + marginPct / 100));
+        document.getElementById('selling-price-input').value = sellingPrice;
+      } else {
+        sellingPrice = parseFloat(document.getElementById('selling-price-input').value) || 0;
+        let marginPct = 0;
+        if (m.hppPerPortion > 0) {
+          marginPct = ((sellingPrice - m.hppPerPortion) / m.hppPerPortion) * 100;
+        }
+        const roundedMargin = Math.round(marginPct * 10) / 10;
+        document.getElementById('margin-percent-input').value = roundedMargin;
+        document.getElementById('margin-slider').value = Math.max(0, Math.min(200, roundedMargin));
+      }
+
+      updateProfitAndChart(m, sellingPrice);
+      saveDraftToLocal();
+    }
+
+    function updateProfitAndChart(metrics, sellingPrice) {
+      const profitPerPortion = sellingPrice - metrics.hppPerPortion;
+      const profitPerBatch = profitPerPortion * metrics.packagePortions;
+      const revenuePerBatch = sellingPrice * metrics.packagePortions;
+
+      const boxEl = document.getElementById('profit-summary-box');
+      const profitUnitEl = document.getElementById('profit-per-portion-display');
+      const profitBatchEl = document.getElementById('profit-per-batch-display');
+
+      profitUnitEl.textContent = formatRupiah(profitPerPortion);
+      profitBatchEl.textContent = formatRupiah(profitPerBatch);
+      document.getElementById('revenue-per-batch-display').textContent = formatRupiah(revenuePerBatch);
+
+      if (profitPerPortion < 0) {
+        boxEl.className = 'rounded-xl p-4 bg-red-50 border border-red-200 space-y-2.5 transition-colors';
+        profitUnitEl.className = 'text-base font-extrabold text-red-600';
+        profitBatchEl.className = 'text-base font-extrabold text-red-700';
+      } else {
+        boxEl.className = 'rounded-xl p-4 bg-emerald-50/90 border border-emerald-200 space-y-2.5 transition-colors';
+        profitUnitEl.className = 'text-base font-extrabold text-emerald-700';
+        profitBatchEl.className = 'text-base font-extrabold text-emerald-900';
+      }
+
+      const positiveProfit = Math.max(0, profitPerPortion);
+      const totalForBar = sellingPrice > 0 ? Math.max(sellingPrice, metrics.hppPerPortion) : metrics.hppPerPortion;
+
+      const pctIng = totalForBar > 0 ? (metrics.ingredientsPerPortion / totalForBar) * 100 : 0;
+      const pctOp = totalForBar > 0 ? (metrics.opPerPortion / totalForBar) * 100 : 0;
+      const pctPkg = totalForBar > 0 ? (metrics.pkgPerPortion / totalForBar) * 100 : 0;
+      const pctProf = totalForBar > 0 ? (positiveProfit / totalForBar) * 100 : 0;
+
+      document.getElementById('bar-ingredients').style.width = `${pctIng.toFixed(1)}%`;
+      document.getElementById('bar-operational').style.width = `${pctOp.toFixed(1)}%`;
+      document.getElementById('bar-packaging').style.width = `${pctPkg.toFixed(1)}%`;
+      document.getElementById('bar-profit').style.width = `${pctProf.toFixed(1)}%`;
+
+      document.getElementById('pct-ingredients').textContent = `${Math.round(pctIng)}%`;
+      document.getElementById('pct-operational').textContent = `${Math.round(pctOp)}%`;
+      document.getElementById('pct-packaging').textContent = `${Math.round(pctPkg)}%`;
+      document.getElementById('pct-profit').textContent = `${Math.round(pctProf)}%`;
+    }
+
+    function onMarginSliderChange() {
+      lastEditedMode = 'margin';
+      document.getElementById('margin-percent-input').value = document.getElementById('margin-slider').value;
+      recalculateAll();
+    }
+
+    function onMarginInputChange() {
+      lastEditedMode = 'margin';
+      const val = parseFloat(document.getElementById('margin-percent-input').value) || 0;
+      document.getElementById('margin-slider').value = Math.max(0, Math.min(200, val));
+      recalculateAll();
+    }
+
+    function onSellingPriceChange() {
+      lastEditedMode = 'price';
+      recalculateAll();
+    }
+
+    function roundSellingPrice(step) {
+      const current = parseFloat(document.getElementById('selling-price-input').value) || 0;
+      if (current <= 0) return;
+      const rounded = Math.ceil(current / step) * step;
+      document.getElementById('selling-price-input').value = rounded;
+      lastEditedMode = 'price';
+      recalculateAll();
+      showToast(`Harga jual dibulatkan ke ${formatRupiah(rounded)}`, 'info');
+    }
+
+    /**
+     * CONTOH DATA REALISTIS: PAKET MAKAN SIANG (5 ITEM MENU TEPAT)
+     * - Nasi
+     * - Pesmol Ikan Kembung
+     * - Telur Dadar
+     * - Sayur Bayam
+     * - Sambal
+     */
+    function loadSamplePackage() {
+      document.getElementById('package-name').value = 'Paket Makan Siang Komplit';
+      document.getElementById('package-portions').value = 25;
+
+      menus = [
+        {
+          id: uid('menu'),
+          name: 'Nasi',
+          portions: 25,
+          portionsPerPackage: 1,
+          customPortions: false,
+          collapsed: false,
+          ingredients: [
+            { id: uid('ing'), name: 'Beras Putih Pulen', buyPrice: 75000, buyQty: 5000, unit: 'gr', usedQty: 3000 },
+            { id: uid('ing'), name: 'Daun Pandan & Daun Salam', buyPrice: 3000, buyQty: 1, unit: 'ikat', usedQty: 0.5 }
+          ]
+        },
+        {
+          id: uid('menu'),
+          name: 'Pesmol Ikan Kembung',
+          portions: 25,
+          portionsPerPackage: 1,
+          customPortions: false,
+          collapsed: false,
+          ingredients: [
+            { id: uid('ing'), name: 'Ikan Kembung Segar (1 kg ~8 ekor)', buyPrice: 42000, buyQty: 1000, unit: 'gr', usedQty: 3200 },
+            { id: uid('ing'), name: 'Bawang Merah & Bawang Putih', buyPrice: 40000, buyQty: 1000, unit: 'gr', usedQty: 350 },
+            { id: uid('ing'), name: 'Kunyit, Jahe, Lengkuas & Kemiri', buyPrice: 30000, buyQty: 1000, unit: 'gr', usedQty: 250 },
+            { id: uid('ing'), name: 'Cabai Rawit Utuh, Tomat & Daun Bawang', buyPrice: 28000, buyQty: 1000, unit: 'gr', usedQty: 300 },
+            { id: uid('ing'), name: 'Gula, Garam, Kaldu & Cuka/Jeruk Nipis', buyPrice: 15000, buyQty: 1000, unit: 'gr', usedQty: 120 }
+          ]
+        },
+        {
+          id: uid('menu'),
+          name: 'Telur Dadar',
+          portions: 25,
+          portionsPerPackage: 1,
+          customPortions: false,
+          collapsed: false,
+          ingredients: [
+            { id: uid('ing'), name: 'Telur Ayam Negeri', buyPrice: 29000, buyQty: 16, unit: 'pcs', usedQty: 25 },
+            { id: uid('ing'), name: 'Daun Bawang & Seledri', buyPrice: 12000, buyQty: 1000, unit: 'gr', usedQty: 180 },
+            { id: uid('ing'), name: 'Garam, Lada & Kaldu Bubuk', buyPrice: 12000, buyQty: 500, unit: 'gr', usedQty: 60 }
+          ]
+        },
+        {
+          id: uid('menu'),
+          name: 'Sayur Bayam',
+          portions: 25,
+          portionsPerPackage: 1,
+          customPortions: false,
+          collapsed: false,
+          ingredients: [
+            { id: uid('ing'), name: 'Bayam Segar', buyPrice: 4000, buyQty: 1, unit: 'ikat', usedQty: 6 },
+            { id: uid('ing'), name: 'Jagung Manis', buyPrice: 12000, buyQty: 1000, unit: 'gr', usedQty: 600 },
+            { id: uid('ing'), name: 'Bawang Merah, Temu Kunci & Bumbu', buyPrice: 20000, buyQty: 1000, unit: 'gr', usedQty: 120 }
+          ]
+        },
+        {
+          id: uid('menu'),
+          name: 'Sambal',
+          portions: 25,
+          portionsPerPackage: 1,
+          customPortions: false,
+          collapsed: false,
+          ingredients: [
+            { id: uid('ing'), name: 'Cabai Merah Keriting & Rawit', buyPrice: 45000, buyQty: 1000, unit: 'gr', usedQty: 300 },
+            { id: uid('ing'), name: 'Tomat Merah & Bawang', buyPrice: 18000, buyQty: 1000, unit: 'gr', usedQty: 250 },
+            { id: uid('ing'), name: 'Terasi, Gula Merah & Garam', buyPrice: 15000, buyQty: 250, unit: 'gr', usedQty: 60 }
+          ]
+        }
+      ];
+
+      // Operasional Terpisah: Tenaga Kerja, LPG / Gas, Minyak Goreng
+      document.getElementById('op-labor').value = 50000;
+      document.getElementById('op-lpg').value = 15000;
+      document.getElementById('op-oil').value = 22000;
+      extraOperationalItems = [
+        { id: uid('opx'), name: 'Air Bersih & Sabun Dapur', cost: 8000 }
+      ];
+
+      // Kemasan per Porsi Paket
+      packagingItems = [
+        { id: uid('pkg'), name: 'Kotak Makan / Box Sekat', costPerUnit: 1600 },
+        { id: uid('pkg'), name: 'Sendok, Tisu & Plastik Sambal', costPerUnit: 550 }
+      ];
+
+      document.getElementById('margin-percent-input').value = 40;
+      document.getElementById('margin-slider').value = 40;
+      lastEditedMode = 'margin';
+
+      renderMenus();
+      renderExtraOpList();
+      renderPackagingList();
+      recalculateAll();
+      showToast('Contoh Paket Makan Siang (5 Item Menu) berhasil dimuat!');
+    }
+
+    /**
+     * EKSPOR CSV UNTUK GOOGLE SHEETS (RFC-4180 + UTF-8 BOM)
+     */
+    function escapeCsvField(val) {
+      if (val === null || val === undefined) return '';
+      const str = String(val);
+      // Cegah formula injection di spreadsheet jika diawali karakter khusus
+      const safeStr = /^[=+\-@]/.test(str) ? `'${str}` : str;
+      if (/[",\n\r]/.test(safeStr)) {
+        return `"${safeStr.replace(/"/g, '""')}"`;
+      }
+      return safeStr;
+    }
+
+    function buildCsvRow(cells) {
+      return cells.map(escapeCsvField).join(',');
+    }
+
+    function exportToGoogleSheetsCSV() {
+      const m = computeAllMetrics();
+      const sellingPrice = parseFloat(document.getElementById('selling-price-input').value) || 0;
+      const marginPercent = parseFloat(document.getElementById('margin-percent-input').value) || 0;
+      const profitPerPortion = sellingPrice - m.hppPerPortion;
+      const profitPerBatch = profitPerPortion * m.packagePortions;
+      const revenuePerBatch = sellingPrice * m.packagePortions;
+
+      const rows = [];
+
+      // Bagian 1: Ringkasan Paket & HPP
+      rows.push(buildCsvRow(['RINGKASAN PAKET MAKAN SIANG & HPP', '', '', '', '', '', '', '']));
+      rows.push(buildCsvRow(['Nama Paket', m.packageName, 'Jumlah Porsi Paket', m.packagePortions, 'Tanggal Ekspor', new Date().toLocaleDateString('id-ID'), '', '']));
+      rows.push(buildCsvRow(['Komponen Biaya', 'Total Batch (Rp)', 'Per Porsi Paket (Rp)', 'Keterangan', '', '', '', '']));
+      rows.push(buildCsvRow(['Subtotal Bahan Baku (Semua Menu)', Math.round(m.ingredientsTotalBatch), Math.round(m.ingredientsPerPortion), `${m.menuBreakdown.length} item menu`, '', '', '', '']));
+      rows.push(buildCsvRow(['Operasional - Tenaga Kerja', Math.round(m.opLaborBatch), Math.round(m.opLaborPortion), `Dibagi ${m.packagePortions} porsi paket`, '', '', '', '']));
+      rows.push(buildCsvRow(['Operasional - LPG / Gas', Math.round(m.opLpgBatch), Math.round(m.opLpgPortion), `Dibagi ${m.packagePortions} porsi paket`, '', '', '', '']));
+      rows.push(buildCsvRow(['Operasional - Minyak Goreng', Math.round(m.opOilBatch), Math.round(m.opOilPortion), `Dibagi ${m.packagePortions} porsi paket`, '', '', '', '']));
+      if (m.opExtraBatch > 0) {
+        rows.push(buildCsvRow(['Operasional - Lainnya', Math.round(m.opExtraBatch), Math.round(m.opExtraPortion), `Dibagi ${m.packagePortions} porsi paket`, '', '', '', '']));
+      }
+      rows.push(buildCsvRow(['Subtotal Kemasan', Math.round(m.pkgTotalBatch), Math.round(m.pkgPerPortion), 'Biaya kemasan per porsi paket', '', '', '', '']));
+      rows.push(buildCsvRow(['TOTAL HPP', Math.round(m.totalModalBatch), Math.round(m.hppPerPortion), 'Modal pokok keseluruhan', '', '', '', '']));
+      rows.push(buildCsvRow(['Harga Jual', Math.round(revenuePerBatch), Math.round(sellingPrice), `Margin ${marginPercent}%`, '', '', '', '']));
+      rows.push(buildCsvRow(['Keuntungan Bersih', Math.round(profitPerBatch), Math.round(profitPerPortion), profitPerPortion >= 0 ? 'Untung' : 'Rugi', '', '', '', '']));
+
+      rows.push(buildCsvRow(['', '', '', '', '', '', '', '']));
+
+      // Bagian 2: Rincian Biaya Operasional & Kemasan
+      rows.push(buildCsvRow(['RINCIAN OPERASIONAL & KEMASAN', 'Kategori', 'Biaya Batch (Rp)', 'Biaya per Porsi Paket (Rp)', '', '', '', '']));
+      rows.push(buildCsvRow(['Tenaga Kerja', 'Operasional', Math.round(m.opLaborBatch), Math.round(m.opLaborPortion), '', '', '', '']));
+      rows.push(buildCsvRow(['LPG / Gas', 'Operasional', Math.round(m.opLpgBatch), Math.round(m.opLpgPortion), '', '', '', '']));
+      rows.push(buildCsvRow(['Minyak Goreng', 'Operasional', Math.round(m.opOilBatch), Math.round(m.opOilPortion), '', '', '', '']));
+      extraOperationalItems.forEach(item => {
+        const cost = parseFloat(item.cost) || 0;
+        if (item.name.trim() || cost > 0) {
+          rows.push(buildCsvRow([item.name.trim() || 'Operasional Lainnya', 'Operasional Lainnya', Math.round(cost), Math.round(cost / m.packagePortions), '', '', '', '']));
+        }
+      });
+      packagingItems.forEach(pkg => {
+        const perUnit = parseFloat(pkg.costPerUnit) || 0;
+        if (pkg.name.trim() || perUnit > 0) {
+          rows.push(buildCsvRow([pkg.name.trim() || 'Kemasan', 'Kemasan', Math.round(perUnit * m.packagePortions), Math.round(perUnit), '', '', '', '']));
+        }
+      });
+
+      rows.push(buildCsvRow(['', '', '', '', '', '', '', '']));
+
+      // Bagian 3: Rincian Bahan Baku per Item Menu
+      rows.push(buildCsvRow([
+        'RINCIAN BAHAN BAKU PER ITEM MENU',
+        'Hasil Porsi Menu',
+        'Porsi / Paket',
+        'Nama Bahan Baku',
+        'Harga Beli (Rp)',
+        'Isi Kemasan',
+        'Satuan',
+        'Takaran Pakai'
+      ]));
+      // Tambahkan kolom ringkasan biaya pada baris bahan agar mudah direkap di Sheets
+      // Kita gunakan header standar 10 kolom untuk bagian bahan baku
+      rows.pop();
+      rows.push(buildCsvRow([
+        'Item Menu',
+        'Hasil Porsi Menu',
+        'Porsi / Paket',
+        'Nama Bahan Baku',
+        'Harga Beli (Rp)',
+        'Isi Kemasan',
+        'Satuan',
+        'Takaran Pakai',
+        'Biaya Bahan (Rp)',
+        'Kontribusi / Porsi Paket (Rp)'
+      ]));
+
+      m.menuBreakdown.forEach(menu => {
+        if (!menu.ingredients || menu.ingredients.length === 0) {
+          rows.push(buildCsvRow([
+            menu.name,
+            menu.menuPortions,
+            menu.portionsPerPackage,
+            '(Tidak ada bahan)',
+            0,
+            0,
+            '',
+            0,
+            Math.round(menu.totalBatchCost),
+            Math.round(menu.costInPackagePortion)
+          ]));
+        } else {
+          menu.ingredients.forEach(ing => {
+            const ingCost = calculateIngredientCost(ing);
+            const ingPkgPortion = (ingCost / menu.menuPortions) * menu.portionsPerPackage;
+            rows.push(buildCsvRow([
+              menu.name,
+              menu.menuPortions,
+              menu.portionsPerPackage,
+              ing.name || 'Bahan',
+              parseFloat(ing.buyPrice) || 0,
+              parseFloat(ing.buyQty) || 0,
+              ing.unit || '',
+              parseFloat(ing.usedQty) || 0,
+              Math.round(ingCost),
+              Math.round(ingPkgPortion)
+            ]));
+          });
+        }
+        rows.push(buildCsvRow([
+          `Subtotal ${menu.name}`,
+          menu.menuPortions,
+          menu.portionsPerPackage,
+          '',
+          '',
+          '',
+          '',
+          '',
+          Math.round(menu.totalBatchCost),
+          Math.round(menu.costInPackagePortion)
+        ]));
+      });
+
+      const csvContent = '\uFEFF' + rows.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const slugName = m.packageName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'paket-makan-siang';
+      const fileName = `hpp-${slugName}.csv`;
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', fileName);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showToast(`File "${fileName}" diunduh! Siap diimpor ke Google Sheets.`);
+      openSheetsGuideModal();
+    }
+
+    /**
+     * PENYIMPANAN LOCALSTORAGE (SIMPAN, MUAT, AUTO-DRAFT, RESET)
+     */
+    function getSavedPackages() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SAVED_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function updateSavedBadge() {
+      document.getElementById('saved-count-badge').textContent = getSavedPackages().length;
+    }
+
+    function saveCurrentPackage() {
+      const rawName = document.getElementById('package-name').value.trim();
+      if (!rawName) {
+        showToast('Isi Nama Paket Makan Siang terlebih dahulu sebelum menyimpan!', 'error');
+        document.getElementById('package-name').focus();
+        return;
+      }
+
+      const m = computeAllMetrics();
+      const sellingPrice = parseFloat(document.getElementById('selling-price-input').value) || 0;
+      const marginPercent = parseFloat(document.getElementById('margin-percent-input').value) || 0;
+
+      const payload = {
+        id: uid('pkg_saved'),
+        savedAt: new Date().toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        }),
+        packageName: rawName,
+        packagePortions: m.packagePortions,
+        menus: JSON.parse(JSON.stringify(menus)),
+        opLabor: m.opLaborBatch,
+        opLpg: m.opLpgBatch,
+        opOil: m.opOilBatch,
+        extraOperationalItems: JSON.parse(JSON.stringify(extraOperationalItems)),
+        packagingItems: JSON.parse(JSON.stringify(packagingItems)),
+        marginPercent,
+        sellingPrice,
+        hppPerPortion: m.hppPerPortion
+      };
+
+      const list = getSavedPackages();
+      const idx = list.findIndex(item => item.packageName.toLowerCase() === rawName.toLowerCase());
+      if (idx >= 0) {
+        list[idx] = payload;
+      } else {
+        list.unshift(payload);
+      }
+
+      try {
+        localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(list));
+        updateSavedBadge();
+        showToast(`Paket "${rawName}" berhasil disimpan!`);
+      } catch (e) {
+        showToast('Gagal menyimpan ke memori browser.', 'error');
+      }
+    }
+
+    function openSavedModal() {
+      renderSavedList();
+      const modal = document.getElementById('saved-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSavedModal() {
+      const modal = document.getElementById('saved-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function dismissStorageTipsBanner() {
+      const banner = document.getElementById('storage-tips-banner');
+      if (banner) banner.classList.add('hidden');
+      try {
+        localStorage.setItem(STORAGE_BANNER_DISMISSED_KEY, '1');
+      } catch (e) {
+        // Abaikan jika localStorage diblokir sandbox
+      }
+    }
+
+    function initStorageTipsBanner() {
+      try {
+        if (localStorage.getItem(STORAGE_BANNER_DISMISSED_KEY) === '1') {
+          const banner = document.getElementById('storage-tips-banner');
+          if (banner) banner.classList.add('hidden');
+        }
+      } catch (e) {
+        // Tetap tampilkan banner jika storage dibatasi
+      }
+    }
+
+    function updateAutoSaveIndicator(savedOk) {
+      const badge = document.getElementById('autosave-status-badge');
+      const dot = document.getElementById('autosave-status-dot');
+      const text = document.getElementById('autosave-status-text');
+      if (!badge || !dot || !text) return;
+
+      if (savedOk) {
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-400/15 text-emerald-200 border border-emerald-300/25';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        text.textContent = `Tersimpan otomatis (${nowStr})`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/35';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        text.textContent = 'Mode pratinjau (gunakan Simpan Backup .json)';
+      }
+    }
+
+    /**
+     * EKSPOR & IMPOR FILE BACKUP (.JSON) LINTAS PERANGKAT
+     */
+    function buildActiveDraftPayload() {
+      const m = computeAllMetrics();
+      const sellingPrice = parseFloat(document.getElementById('selling-price-input').value) || 0;
+      const marginPercent = parseFloat(document.getElementById('margin-percent-input').value) || 0;
+
+      return {
+        packageName: document.getElementById('package-name').value,
+        packagePortions: m.packagePortions,
+        menus: JSON.parse(JSON.stringify(menus)),
+        opLabor: m.opLaborBatch,
+        opLpg: m.opLpgBatch,
+        opOil: m.opOilBatch,
+        extraOperationalItems: JSON.parse(JSON.stringify(extraOperationalItems)),
+        packagingItems: JSON.parse(JSON.stringify(packagingItems)),
+        marginPercent,
+        sellingPrice,
+        lastEditedMode
+      };
+    }
+
+    function exportJsonBackup() {
+      try {
+        const savedList = getSavedPackages();
+        const activeDraft = buildActiveDraftPayload();
+        const backupPayload = {
+          app: 'Kalkulator HPP Paket Makan Siang & Per Menu',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          activeDraft,
+          savedPackages: savedList
+        };
+
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const fileName = `backup-resep-hpp-${yyyy}-${mm}-${dd}.json`;
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', fileName);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast(`Backup "${fileName}" berhasil diunduh! Simpan di HP/PC/Google Drive.`);
+      } catch (e) {
+        showToast('Gagal membuat file backup .json.', 'error');
+      }
+    }
+
+    function triggerJsonBackupImport() {
+      const input = document.getElementById('json-backup-file-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleJsonBackupFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || (!parsed.activeDraft && !Array.isArray(parsed.savedPackages))) {
+            showToast('Format file backup .json tidak valid atau rusak.', 'error');
+            return;
+          }
+
+          pendingJsonBackupData = parsed;
+          const savedCount = Array.isArray(parsed.savedPackages) ? parsed.savedPackages.length : 0;
+          const draftTitle = parsed.activeDraft?.packageName?.trim() || 'Draft Aktif';
+          document.getElementById('import-json-summary').textContent =
+            `Ditemukan ${savedCount} resep tersimpan & paket aktif "${draftTitle}".`;
+
+          const modal = document.getElementById('import-json-modal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        } catch (err) {
+          showToast('File gagal dibaca. Pastikan file berformat .json yang benar.', 'error');
+        }
+      };
+      reader.onerror = function () {
+        showToast('Terjadi kesalahan saat membaca file backup.', 'error');
+      };
+      reader.readAsText(file);
+    }
+
+    function closeImportJsonModal() {
+      const modal = document.getElementById('import-json-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingJsonBackupData = null;
+    }
+
+    function applyDraftObjectToUI(d) {
+      if (!d || !Array.isArray(d.menus) || d.menus.length === 0) return;
+
+      document.getElementById('package-name').value = d.packageName || '';
+      document.getElementById('package-portions').value = d.packagePortions || 25;
+      document.getElementById('op-labor').value = d.opLabor || 0;
+      document.getElementById('op-lpg').value = d.opLpg || 0;
+      document.getElementById('op-oil').value = d.opOil || 0;
+      document.getElementById('margin-percent-input').value = d.marginPercent ?? 40;
+      document.getElementById('margin-slider').value = Math.max(0, Math.min(200, d.marginPercent ?? 40));
+      document.getElementById('selling-price-input').value = d.sellingPrice || 0;
+      lastEditedMode = d.lastEditedMode || 'margin';
+
+      menus = JSON.parse(JSON.stringify(d.menus)).map(m => ({
+        ...m,
+        id: m.id || uid('menu'),
+        portionsPerPackage: m.portionsPerPackage ?? 1,
+        ingredients: Array.isArray(m.ingredients)
+          ? m.ingredients.map(ing => ({ ...ing, id: ing.id || uid('ing') }))
+          : []
+      }));
+
+      extraOperationalItems = Array.isArray(d.extraOperationalItems)
+        ? d.extraOperationalItems.map(op => ({ ...op, id: op.id || uid('opx') }))
+        : [];
+
+      packagingItems = Array.isArray(d.packagingItems) && d.packagingItems.length > 0
+        ? d.packagingItems.map(pkg => ({ ...pkg, id: pkg.id || uid('pkg') }))
+        : [{ id: uid('pkg'), name: '', costPerUnit: '' }];
+    }
+
+    function applyJsonBackup(mode) {
+      if (!pendingJsonBackupData) return;
+
+      const incomingSaved = Array.isArray(pendingJsonBackupData.savedPackages)
+        ? pendingJsonBackupData.savedPackages
+        : [];
+
+      let finalSavedList = [];
+      if (mode === 'replace') {
+        finalSavedList = incomingSaved;
+      } else {
+        // Merge: gabungkan berdasarkan nama paket (yang baru dari backup memperbarui nama yang sama)
+        const currentList = getSavedPackages();
+        const mergedMap = new Map();
+        currentList.forEach(item => {
+          const key = (item.packageName || item.id).toLowerCase().trim();
+          mergedMap.set(key, item);
+        });
+        incomingSaved.forEach(item => {
+          const key = (item.packageName || item.id).toLowerCase().trim();
+          mergedMap.set(key, item);
+        });
+        finalSavedList = Array.from(mergedMap.values());
+      }
+
+      try {
+        localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(finalSavedList));
+      } catch (e) {
+        // Tetap lanjutkan memuat ke layar meski localStorage dibatasi sandbox
+      }
+
+      if (pendingJsonBackupData.activeDraft) {
+        applyDraftObjectToUI(pendingJsonBackupData.activeDraft);
+      } else if (finalSavedList.length > 0) {
+        loadSavedPackageById(finalSavedList[0].id);
+      }
+
+      updateSavedBadge();
+      renderMenus();
+      renderExtraOpList();
+      renderPackagingList();
+      recalculateAll();
+      closeImportJsonModal();
+
+      showToast(
+        mode === 'replace'
+          ? 'Seluruh data berhasil ditimpa dari file backup!'
+          : 'Data backup berhasil digabungkan ke kalkulator!'
+      );
+    }
+
+    function renderSavedList() {
+      const container = document.getElementById('saved-list-container');
+      const list = getSavedPackages();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4">
+            <p class="text-sm font-bold text-slate-700">Belum ada paket makan yang tersimpan</p>
+            <p class="text-xs text-slate-400 mt-1">Klik tombol "Simpan Paket" di bar atas untuk menyimpan rincian HPP Anda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(pkg => `
+        <div class="p-3.5 rounded-xl border border-slate-200 hover:border-emeraldbrand-600 bg-slate-50/70 flex items-center justify-between gap-3 transition">
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(pkg.packageName)}</h4>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+              <span>HPP: <strong class="text-emeraldbrand-800">${formatRupiah(pkg.hppPerPortion)}</strong></span>
+              <span>Jual: <strong class="text-emerald-700">${formatRupiah(pkg.sellingPrice)}</strong></span>
+              <span>${pkg.menus?.length || 0} Item Menu &bull; ${pkg.packagePortions} Porsi</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Disimpan: ${pkg.savedAt}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="loadSavedPackageById('${pkg.id}')"
+              class="px-3 py-2 rounded-xl bg-emeraldbrand-800 hover:bg-emeraldbrand-700 text-white text-xs font-bold transition">
+              Muat
+            </button>
+            <button type="button" onclick="deleteSavedPackageById('${pkg.id}')"
+              class="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition" title="Hapus">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadSavedPackageById(id) {
+      const found = getSavedPackages().find(p => p.id === id);
+      if (!found) return;
+
+      document.getElementById('package-name').value = found.packageName;
+      document.getElementById('package-portions').value = found.packagePortions || 25;
+      document.getElementById('op-labor').value = found.opLabor || 0;
+      document.getElementById('op-lpg').value = found.opLpg || 0;
+      document.getElementById('op-oil').value = found.opOil || 0;
+      document.getElementById('margin-percent-input').value = found.marginPercent ?? 40;
+      document.getElementById('margin-slider').value = Math.max(0, Math.min(200, found.marginPercent ?? 40));
+      document.getElementById('selling-price-input').value = found.sellingPrice || 0;
+
+      menus = JSON.parse(JSON.stringify(found.menus || [])).map(m => ({
+        ...m,
+        portionsPerPackage: m.portionsPerPackage ?? 1
+      }));
+      extraOperationalItems = JSON.parse(JSON.stringify(found.extraOperationalItems || []));
+      packagingItems = JSON.parse(JSON.stringify(found.packagingItems || []));
+      lastEditedMode = 'price';
+
+      renderMenus();
+      renderExtraOpList();
+      renderPackagingList();
+      recalculateAll();
+      closeSavedModal();
+      showToast(`Paket "${found.packageName}" berhasil dimuat.`);
+    }
+
+    function deleteSavedPackageById(id) {
+      const list = getSavedPackages().filter(p => p.id !== id);
+      localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(list));
+      updateSavedBadge();
+      renderSavedList();
+      showToast('Paket dihapus dari daftar tersimpan.', 'info');
+    }
+
+    function saveDraftToLocal() {
+      try {
+        const draft = {
+          packageName: document.getElementById('package-name').value,
+          packagePortions: document.getElementById('package-portions').value,
+          menus,
+          opLabor: document.getElementById('op-labor').value,
+          opLpg: document.getElementById('op-lpg').value,
+          opOil: document.getElementById('op-oil').value,
+          extraOperationalItems,
+          packagingItems,
+          marginPercent: document.getElementById('margin-percent-input').value,
+          sellingPrice: document.getElementById('selling-price-input').value,
+          lastEditedMode
+        };
+        localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(draft));
+        updateAutoSaveIndicator(true);
+      } catch (e) {
+        updateAutoSaveIndicator(false);
+      }
+    }
+
+    function loadDraftFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DRAFT_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        if (!d || !Array.isArray(d.menus) || d.menus.length === 0) return false;
+
+        document.getElementById('package-name').value = d.packageName || '';
+        document.getElementById('package-portions').value = d.packagePortions || 25;
+        document.getElementById('op-labor').value = d.opLabor || 0;
+        document.getElementById('op-lpg').value = d.opLpg || 0;
+        document.getElementById('op-oil').value = d.opOil || 0;
+        document.getElementById('margin-percent-input').value = d.marginPercent ?? 40;
+        document.getElementById('margin-slider').value = Math.max(0, Math.min(200, d.marginPercent ?? 40));
+        document.getElementById('selling-price-input').value = d.sellingPrice || 0;
+        lastEditedMode = d.lastEditedMode || 'margin';
+
+        menus = d.menus.map(m => ({
+          ...m,
+          portionsPerPackage: m.portionsPerPackage ?? 1
+        }));
+        extraOperationalItems = Array.isArray(d.extraOperationalItems) ? d.extraOperationalItems : [];
+        packagingItems = Array.isArray(d.packagingItems) && d.packagingItems.length > 0
+          ? d.packagingItems
+          : [{ id: uid('pkg'), name: '', costPerUnit: '' }];
+
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        'Reset Semua Isian?',
+        'Seluruh nama paket, item menu, biaya operasional, dan kemasan di layar saat ini akan dikosongkan.',
+        () => {
+          document.getElementById('package-name').value = '';
+          document.getElementById('package-portions').value = 25;
+          document.getElementById('op-labor').value = 0;
+          document.getElementById('op-lpg').value = 0;
+          document.getElementById('op-oil').value = 0;
+          document.getElementById('margin-percent-input').value = 40;
+          document.getElementById('margin-slider').value = 40;
+          document.getElementById('selling-price-input').value = 0;
+          lastEditedMode = 'margin';
+
+          menus = [
+            {
+              id: uid('menu'),
+              name: '',
+              portions: 25,
+              portionsPerPackage: 1,
+              customPortions: false,
+              collapsed: false,
+              ingredients: [
+                { id: uid('ing'), name: '', buyPrice: '', buyQty: '', unit: 'gr', usedQty: '' },
+                { id: uid('ing'), name: '', buyPrice: '', buyQty: '', unit: 'gr', usedQty: '' }
+              ]
+            }
+          ];
+          extraOperationalItems = [];
+          packagingItems = [
+            { id: uid('pkg'), name: 'Kotak Makan / Box', costPerUnit: '' },
+            { id: uid('pkg'), name: 'Sendok & Tisu', costPerUnit: '' }
+          ];
+
+          renderMenus();
+          renderExtraOpList();
+          renderPackagingList();
+          recalculateAll();
+          showToast('Kalkulator berhasil direset.', 'info');
+        }
+      );
+    }
+
+    /**
+     * EKSPOR: SALIN WHATSAPP & CETAK PDF
+     */
+    function copyWhatsAppSummary() {
+      const m = computeAllMetrics();
+      const sellingPrice = parseFloat(document.getElementById('selling-price-input').value) || 0;
+      const marginPct = parseFloat(document.getElementById('margin-percent-input').value) || 0;
+      const profitPerPortion = sellingPrice - m.hppPerPortion;
+      const profitPerBatch = profitPerPortion * m.packagePortions;
+
+      const menuLines = m.menuBreakdown
+        .map(item => `• ${item.name}: ${formatRupiah(item.costInPackagePortion)} / porsi paket (Batch: ${formatRupiah(item.totalBatchCost)})`)
+        .join('\n');
+
+      const pkgLines = packagingItems
+        .filter(p => p.name.trim() !== '' || (parseFloat(p.costPerUnit) || 0) > 0)
+        .map(p => `  - ${p.name.trim() || 'Kemasan'}: ${formatRupiah(parseFloat(p.costPerUnit) || 0)}`)
+        .join('\n');
+
+      const waText =
+`*REKAP HPP & HARGA JUAL PAKET MAKAN SIANG*
+Paket: *${m.packageName}*
+Target Produksi: *${m.packagePortions} porsi*
+
+*1. Rincian Bahan per Item Menu:*
+${menuLines}
+_Subtotal Bahan Baku: ${formatRupiah(m.ingredientsPerPortion)} / porsi_
+
+*2. Biaya Operasional Terpisah (${m.packagePortions} porsi):*
+• Tenaga Kerja: ${formatRupiah(m.opLaborBatch)} (${formatRupiah(m.opLaborPortion)}/porsi)
+• LPG / Gas: ${formatRupiah(m.opLpgBatch)} (${formatRupiah(m.opLpgPortion)}/porsi)
+• Minyak Goreng: ${formatRupiah(m.opOilBatch)} (${formatRupiah(m.opOilPortion)}/porsi)${m.opExtraBatch > 0 ? `\n• Operasional Lainnya: ${formatRupiah(m.opExtraBatch)} (${formatRupiah(m.opExtraPortion)}/porsi)` : ''}
+_Subtotal Operasional: ${formatRupiah(m.opPerPortion)} / porsi_
+
+*3. Biaya Kemasan per Porsi:*
+${pkgLines || '  - (Tidak ada rincian kemasan)'}
+_Subtotal Kemasan: ${formatRupiah(m.pkgPerPortion)} / porsi_
+
+*4. Kesimpulan HPP & Profit:*
+• *TOTAL HPP / PORSI: ${formatRupiah(m.hppPerPortion)}*
+• Total HPP 1 Batch: ${formatRupiah(m.totalModalBatch)}
+• Target Margin: ${marginPct}%
+• *HARGA JUAL / PORSI: ${formatRupiah(sellingPrice)}*
+• Untung Bersih / Porsi: ${formatRupiah(profitPerPortion)}
+• Total Untung 1 Batch: ${formatRupiah(profitPerBatch)}`;
+
+      const helper = document.getElementById('clipboard-helper');
+      helper.value = waText;
+      helper.select();
+      helper.setSelectionRange(0, 99999);
+
+      try {
+        const ok = document.execCommand('copy');
+        if (ok) {
+          showToast('Ringkasan WhatsApp disalin! Siap ditempel.');
+        } else {
+          showToast('Gagal menyalin otomatis. Coba ulangi.', 'error');
+        }
+      } catch (e) {
+        showToast('Browser membatasi akses clipboard.', 'error');
+      }
+    }
+
+    function printReport() {
+      const m = computeAllMetrics();
+      document.getElementById('print-package-title').textContent = m.packageName;
+      document.getElementById('print-package-subtitle').textContent = `Target Produksi: ${m.packagePortions} Porsi • Total HPP: ${formatRupiah(m.hppPerPortion)} / porsi`;
+      document.getElementById('print-date').textContent = 'Dicetak: ' + new Date().toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+      window.print();
+    }
+
+    /**
+     * INISIALISASI SAAT HALAMAN DIBUKA
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initStorageTipsBanner();
+      updateSavedBadge();
+      const loaded = loadDraftFromLocal();
+      if (!loaded) {
+        loadSamplePackage();
+      } else {
+        renderMenus();
+        renderExtraOpList();
+        renderPackagingList();
+        recalculateAll();
+      }
+    });
+  </script>
+</body>
+</html>
